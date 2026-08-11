@@ -5,10 +5,11 @@ import 'constants.dart';
 import 'models.dart';
 import 'preferences.dart';
 import 'notification_bell.dart';
+import 'help_dialogue.dart';
 
 class ClassificaScreen extends StatefulWidget {
-  final RispostaClassificaModel rispostaModel;
-  const ClassificaScreen({super.key, required this.rispostaModel});
+  final RispostaClassificaModel? rispostaModel;
+  const ClassificaScreen({super.key, this.rispostaModel});
   
   @override
   State<ClassificaScreen> createState() => _ClassificaScreenState();
@@ -62,7 +63,7 @@ class _ClassificaScreenState extends State<ClassificaScreen> {
         actions: [
           if (!_isLoadingPrefs)
             NotificationBellWidget(
-              aggiornamenti: widget.rispostaModel.ultimiAggiornamenti,
+              aggiornamenti: widget.rispostaModel?.ultimiAggiornamenti ?? [],
               ultimoControlloUtente: _ultimoControlloAttivita,
               onBachecaAperta: _aggiornaUltimoControllo,
             ),

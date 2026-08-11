@@ -85,7 +85,9 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
       print ("$savedChoices");
       if (savedChoices != null) {
         setState(() {
-          _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
+        //   _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
+          _selezioni.clear();
+          _selezioni.addAll(savedChoices.map((key, value) => MapEntry(key, value.toString())));
           print ("$_selezioni");
         });
       }

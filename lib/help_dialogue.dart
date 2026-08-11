@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class HelpDialogue extends StatelessWidget {
+class HelpDialog extends StatelessWidget {
   final String titolo;
   final List<HelpSection> sezioni;
 
@@ -18,7 +18,7 @@ class HelpDialogue extends StatelessWidget {
   }
 
   @override
-  widget build(BuildContext context) {
+  Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
@@ -36,7 +36,7 @@ class HelpDialogue extends StatelessWidget {
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisSize.min,
+          mainAxisSize: MainAxisSize.min, // Corretto: applicato al parametro mainAxisSize
           children: sezioni.map((s) => _buildSezione(s)).toList(),
         ),
       ),
@@ -59,9 +59,11 @@ class HelpDialogue extends StatelessWidget {
             children: [
               Icon(sezione.icona, size: 18, color: const Color(0xFF00838F)),
               const SizedBox(width: 8),
-              Text(
-                sezione.titolo,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+              Expanded(
+                child: Text(
+                  sezione.titolo,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+                ),
               ),
             ],
           ),
@@ -81,7 +83,7 @@ class HelpSection {
   final String titolo;
   final String descrizione;
 
-  HelpSection({
+  const HelpSection({
     required this.icona,
     required this.titolo,
     required this.descrizione,
