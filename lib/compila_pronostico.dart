@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'preferences.dart';
 import 'models.dart';
-// import 'package:shared_preferences/shared_preferences.dart';
 import 'constants.dart';
 import 'help_dialogue.dart';
 
@@ -39,7 +38,6 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
     super.dispose();
   }
 
-  // --- FUNZIONE DI CONDIVISIONE ---
   void _condividiPronostico() {
     final nickname = _nicknameController.text.trim();
     final nicknameFinale = nickname.isNotEmpty ? nickname : 'Anonimo';
@@ -47,7 +45,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
     if (_selezioni.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Seleziona almeno una montata prima di condividere!'),
+          content: Text('Seleziona almeno una monta prima di condividere !'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -56,13 +54,13 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
 
     final buffer = StringBuffer();
     buffer.writeln('🐎 *Indovina le monte* 🐎');
-    buffer.writeln('Ecco le mie monte ($nicknameFinale):\n');
+    buffer.writeln('Ecco le mie ($nicknameFinale):\n');
 
     _selezioni.forEach((contrada, fantino) {
       buffer.writeln('• *$contrada*: $fantino');
     });
 
-    buffer.writeln('\n_Tu chi vedi sulle monte? Invia anche il tuo pronostico!_');
+    buffer.writeln('\n_Invia anche te il pronostico !_');
     final testoInviato = buffer.toString();
     
     Share.share(
@@ -83,11 +81,12 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
         _nicknameController.text = savedNickname;
       }
 
-      // Recupero Pronostico precedentemente memorizzato
-      final savedChoices = await PreferencesService.get<Map<String, dynamic>>(PrefKeys.scelte);
+      final savedChoices = await PreferencesService.get<Map<String, String>>(PrefKeys.scelte);
+      print ("$savedChoices");
       if (savedChoices != null) {
         setState(() {
           _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
+          print ("$_selezioni");
         });
       }
     } catch (e) {
@@ -98,9 +97,17 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
   Future<void> _salvaDatiLocali(String nickname) async {
     try {
       await PreferencesService.set<String>(PrefKeys.nickname, nickname);
-      await PreferencesService.set<Map<String, dynamic>>(PrefKeys.scelte, _selezioni);
+      await PreferencesService.set<Map<String, String>>(PrefKeys.scelte, _selezioni);
     } catch (e) {
       debugPrint('Errore nel salvataggio dei dati locali: $e');
+    }
+  }
+
+  Future<void> _salvaSelezioneSingola(String contrada, String fantino) async {
+    try {
+      await PreferencesService.set<Map<String, String>>(PrefKeys.scelte, _selezioni);
+    } catch (e) {
+      debugPrint('Errore nel salvataggio della selezione per $contrada: $e');
     }
   }
 
@@ -160,10 +167,10 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
   Future<void> _inviaPronostico() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selezioni.length < _contrade.length) {
+    if (_selezioni.length == 0) { // _contrade.length) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Compila la scelta per tutte le ${_contrade.length} Contrade!'),
+          content: Text('Compila almeno una scelta !'),
           backgroundColor: Colors.orange.shade800,
         ),
       );
@@ -203,7 +210,6 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
 
       if (!mounted) return;
 
-      // Dialog di conferma con opzione diretta di condivisione
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -284,13 +290,13 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                 sezioni: [
                   HelpSection(
                     icona: Icons.touch_app,
-                    titolo: 'Compilazione Schedina',
-                    descrizione: 'Seleziona per ogni Contrada il fantino che ritieni farà la prova o la corsa ufficiale.',
+                    titolo: 'Compilazione Pronostico',
+                    descrizione: 'Seleziona per ogni Contrada il fantino che ritieni sarà scelto per la prima prova.',
                   ),
                   HelpSection(
                     icona: Icons.badge,
-                    titolo: 'Nickname',
-                    descrizione: 'Inserisci il tuo nome o pseudonimo prima dell\'invio per comparire in classifica.',
+                    titolo: 'Soprannome',
+                    descrizione: 'Inserisci il tuo nome o soprannome prima dell\'invio per comparire in classifica.',
                   ),
                   HelpSection(
                     icona: Icons.send,
@@ -300,7 +306,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                   HelpSection(
                     icona: Icons.share,
                     titolo: 'Condivisione',
-                    descrizione: 'Usa il tasto di condivisione per inviare la tua schedina agli amici o nei gruppi WhatsApp.',
+                    descrizione: 'Usa il tasto di condivisione per inviare il tuo pronostico agli amici.',
                   ),
                 ],
               );
@@ -395,7 +401,6 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                         ),
                         const SizedBox(height: 8),
 
-                        // LISTA DELLE CONTRADE CON STEMMA
                         ..._contrade.map((contrada) {
                           final String imageName = 'assets/contrade/${contrada.toLowerCase().replaceAll(' ', '')}.jpg';
 
@@ -474,6 +479,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                                           setState(() {
                                             _selezioni[contrada] = val;
                                           });
+                                          _salvaSelezioneSingola(contrada, val);
                                         }
                                       },
                                     ),
@@ -483,10 +489,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                             ),
                           );
                         }).toList(),
-
                         const SizedBox(height: 28),
-
-                        // Pulsante Invia Pronostico
                         SizedBox(
                           height: 52,
                           child: Container(

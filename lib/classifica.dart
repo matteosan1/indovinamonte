@@ -77,22 +77,22 @@ class _ClassificaScreenState extends State<ClassificaScreen> {
             onPressed: () {
               HelpDialog.mostra(
                 context,
-                titolo: 'Guida Classifica e Punteggi',
+                titolo: 'Guida Classifica e Statistiche',
                 sezioni: [
                   HelpSection(
                     icona: Icons.hourglass_top,
                     titolo: 'Attesa Monte Ufficiali',
-                    descrizione: 'Prima dell\'uscita delle monte ufficiali i punteggi non sono visibili. Puoi comunque consultare le statistiche della community.',
+                    descrizione: 'Prima dell\'uscita delle monte ufficiali i punteggi non sono visibili. Puoi comunque consultare le statistiche generali.',
                   ),
                   HelpSection(
                     icona: Icons.verified_user,
                     titolo: 'Calcolo Punteggio',
-                    descrizione: 'A monte pubblicate, ogni accoppiata Contrada-Fantino indovinata assegna punti alla tua schedina.',
+                    descrizione: 'A monte pubblicate, ogni accoppiata Contrada-Fantino indovinata (anche parziale) assegna punti alla tua schedina.',
                   ),
                   HelpSection(
                     icona: Icons.emoji_events,
                     titolo: 'Premi Speciali',
-                    descrizione: '• L\'Infallibile: Assegnato a chi realizza il punteggio più alto.\n• Il Visionario: Assegnato a chi indovina le accoppiate più rare o complesse.',
+                    descrizione: '• L\'Infallibile: assegnato a chi indovina il più accoppiate.\n• Il Visionario: assegnato a chi indovina le accoppiate più rare o complesse.',
                   ),
                   HelpSection(
                     icona: Icons.expand_more,
@@ -106,129 +106,139 @@ class _ClassificaScreenState extends State<ClassificaScreen> {
         ],
       ),
       body: _isLoadingPrefs
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF003366)))
-          : FutureBuilder<RispostaClassificaModel>(
-              future: _scaricaClassifica(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: Color(0xFF003366)));
-                }
+        ? const Center(child: CircularProgressIndicator(color: Color(0xFF003366)))
+        : FutureBuilder<RispostaClassificaModel>(
+          future: _scaricaClassifica(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator(color: Color(0xFF003366)));
+            }
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Errore nel caricamento:\n${snapshot.error}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.redAccent, fontSize: 14),
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton.icon(
-                            onPressed: () => setState(() {}),
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Riprova'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF003366),
-                              foregroundColor: Colors.white,
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                final dati = snapshot.data!;
-
-                return RefreshIndicator(
-                  color: const Color(0xFF003366),
-                  onRefresh: () async => setState(() {}),
-                  child: ListView(
-                    padding: const EdgeInsets.all(16.0),
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Status Banner Monte Pubblicate
-                      _buildStatusBanner(dati.montePubblicate),
-                      const SizedBox(height: 16),
-
-                      // Sezione Premi Speciali (se pubblicate e presenti)
-                      if (dati.montePubblicate && (dati.infallibile != null || dati.visionario != null)) ...[
-                        _buildSectionHeader('🏆 Premi Speciali'),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            if (dati.infallibile != null)
-                              Expanded(
-                                child: _buildPremioCard(
-                                  title: 'L\'Infallibile',
-                                  premio: dati.infallibile!,
-                                  icon: Icons.workspace_premium,
-                                  accentColor: const Color(0xFFFFD700),
-                                ),
-                              ),
-                            if (dati.infallibile != null && dati.visionario != null)
-                              const SizedBox(width: 12),
-                            if (dati.visionario != null)
-                              Expanded(
-                                child: _buildPremioCard(
-                                  title: 'Il Visionario',
-                                  premio: dati.visionario!,
-                                  icon: Icons.remove_red_eye,
-                                  accentColor: const Color(0xFF00E5FF),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                      ],
-
-                      // Sezione Statistiche Gruppo
-                      _buildSectionHeader('📊 Statistiche della Community'),
-                      const SizedBox(height: 8),
-                      _buildStatisticheCard(dati.statistiche),
+                      const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Errore nel caricamento:\n${snapshot.error}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.redAccent, fontSize: 14),
+                      ),
                       const SizedBox(height: 20),
-
-                      // Sezione Classifica Generale
-                      _buildSectionHeader('🏁 Classifica Generale (${dati.classifica.length})'),
-                      const SizedBox(height: 8),
-
-                      if (dati.classifica.isEmpty)
-                        const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(32.0),
-                            child: Center(
-                              child: Text(
-                                'Nessun pronostico inviato finora.',
-                                style: TextStyle(color: Colors.black54),
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: dati.classifica.length,
-                          itemBuilder: (context, index) {
-                            final utente = dati.classifica[index];
-                            final pos = index + 1;
-                            return _buildUtenteTile(utente, pos, dati.montePubblicate);
-                          },
+                      ElevatedButton.icon(
+                        onPressed: () => setState(() {}),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Riprova'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF003366),
+                          foregroundColor: Colors.white,
                         ),
+                      )
                     ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            }
+            final dati = snapshot.data!;
+
+            return RefreshIndicator(
+              color: const Color(0xFF003366),
+              onRefresh: () async => setState(() {}),
+              child: ListView(
+                padding: const EdgeInsets.all(16.0),
+                children: [
+                  _buildStatusBanner(dati.montePubblicate),
+                  const SizedBox(height: 16),
+
+                  if (dati.montePubblicate && (dati.infallibile != null || dati.visionario != null)) ...[
+                    _buildSectionHeader('🏆 Premi Speciali'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (dati.infallibile != null)
+                          Expanded(
+                            child: _buildPremioCard(
+                              title: 'L\'Infallibile',
+                              premio: dati.infallibile!,
+                              icon: Icons.workspace_premium,
+                              accentColor: const Color(0xFFFFD700),
+                            ),
+                          ),
+                        if (dati.infallibile != null && dati.visionario != null)
+                          const SizedBox(width: 12),
+                          if (dati.visionario != null)
+                            Expanded(
+                              child: _buildPremioCard(
+                                title: 'Il Visionario',
+                                premio: dati.visionario!,
+                                icon: Icons.remove_red_eye,
+                                accentColor: const Color(0xFF00E5FF),
+                              ),
+                            ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  _buildSectionHeader('Statistiche'),
+                  const SizedBox(height: 8),
+                  _buildStatisticheCard(dati.statistiche),
+                  const SizedBox(height: 20),
+                  _buildSectionHeader('Classifica Generale (${dati.classifica.length})'),
+                  const SizedBox(height: 8),
+
+                  if (!dati.montePubblicate) ...[
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(32.0),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(Icons.lock_clock_outlined, size:40, color: Colors.amber),
+                              SizedBox(height: 12),
+                              Text(
+                                'Classifica non ancora disponibile.',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ]
+                          )
+                        )
+                      )
+                    )
+                  ] else if (dati.classifica.isEmpty) ...[
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(32.0),
+                        child: Center(
+                          child: Text(
+                            'Nessun pronostico inviato finora.',
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                        ),
+                      ),
+                    )
+                  ] else ...[
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: dati.classifica.length,
+                      itemBuilder: (context, index) {
+                        final utente = dati.classifica[index];
+                        final pos = index + 1;
+                        return _buildUtenteTile(utente, pos, dati.montePubblicate);
+                      },
+                    ),
+                  ],
+              ),
+            );
+          },
+        ),
     );
   }
-
-  // --- WIDGET HELPER ---
 
   Widget _buildSectionHeader(String title) {
     return Text(
