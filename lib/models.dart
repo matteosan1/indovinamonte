@@ -79,12 +79,30 @@ class UtenteClassifica {
     );
   }
 }
- 
+
+class AggiornamentoAttivita {
+    final String nickname;
+    final DateTime timestamp;
+
+    AggiornamentoAttivita({
+        required this.nickname,
+        required this.timestamp,
+    });
+
+    factory AggiornamentoAttivita.fromJson(Map<String, dynamic> json) {
+        return AggiornamentoAttivita(
+            nickname: json['nickname'] ?? '',
+            timestamp: DateTime.tryParse(json['timestamp'].toString()) ?? DateTime.now(),
+        );
+    }
+}
+
 class RispostaClassificaModel {
   final bool montePubblicate;
   final PremioSpecial? infallibile;
   final PremioSpecial? visionario;
   final StatisticheGruppo statistiche;
+  final List<AggiornamentoAttivita> ultimiAggiornamenti;
   final List<UtenteClassifica> classifica;
 
   RispostaClassificaModel({
@@ -92,6 +110,7 @@ class RispostaClassificaModel {
     this.infallibile,
     this.visionario,
     required this.statistiche,
+    required this.ultimiAggiornamenti,
     required this.classifica,
   });
 
@@ -99,12 +118,15 @@ class RispostaClassificaModel {
     return RispostaClassificaModel(
       montePubblicate: json['montePubblicate'] ?? false,
       infallibile: json['infallibile'] != null
-          ? PremioSpecial.fromJson(json['infallibile'])
-          : null,
+        ? PremioSpecial.fromJson(json['infallibile'])
+        : null,
       visionario: json['visionario'] != null
-          ? PremioSpecial.fromJson(json['visionario'])
-          : null,
+        ? PremioSpecial.fromJson(json['visionario'])
+        : null,
       statistiche: StatisticheGruppo.fromJson(json['statistiche'] ?? {}),
+      ultimiAggiornamenti: (json['ultimiAggiornamenti'] as List? ?? [])
+        .map((item) => AggiornamentoAttivita.fromJson(item))
+        .toList(),
       classifica: (json['classifica'] as List? ?? [])
           .map((item) => UtenteClassifica.fromJson(item as Map<String, dynamic>))
           .toList(),

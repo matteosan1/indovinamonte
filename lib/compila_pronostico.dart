@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
+import 'preferences.dart';
+import 'models.dart';
+// import 'package:shared_preferences/shared_preferences.dart';
 import 'constants.dart';
+import 'help_dialogue.dart';
 
 class CompilaPronosticoScreen extends StatefulWidget {
   const CompilaPronosticoScreen({super.key});
@@ -52,46 +55,52 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
     }
 
     final buffer = StringBuffer();
-    buffer.writeln('🐎 *FantaMonte Palio* 🐎');
-    buffer.writeln('Ecco le mie montate per $nicknameFinale:\n');
+    buffer.writeln('🐎 *Indovina le monte* 🐎');
+    buffer.writeln('Ecco le mie monte ($nicknameFinale):\n');
 
     _selezioni.forEach((contrada, fantino) {
       buffer.writeln('• *$contrada*: $fantino');
     });
 
     buffer.writeln('\n_Tu chi vedi sulle monte? Invia anche il tuo pronostico!_');
-
+    final testoInviato = buffer.toString();
+    
     Share.share(
       buffer.toString(),
-      subject: 'Il mio pronostico FantaMonte',
+      subject: 'Il mio pronostico IndovinaMonte',
     );
   }
 
   Future<void> _inizializzaPagina() async {
-    await _caricaNicknameSalvato();
-    await _caricaDatiIniziali();
+    await _caricaDatiLocali();
+    await _caricaDatiInizialiServer();
   }
 
-  Future<void> _caricaNicknameSalvato() async {
+  Future<void> _caricaDatiLocali() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedNickname = prefs.getString('user_nickname');
+      final savedNickname = await PreferencesService.get<String>(PrefKeys.nickname);
       if (savedNickname != null && savedNickname.isNotEmpty) {
+        _nicknameController.text = savedNickname;
+      }
+
+      // Recupero Pronostico precedentemente memorizzato
+      final savedChoices = await PreferencesService.get<Map<String, dynamic>>(PrefKeys.scelte);
+      if (savedChoices != null) {
         setState(() {
-          _nicknameController.text = savedNickname;
+          _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
         });
       }
     } catch (e) {
-      debugPrint('Errore nel caricamento del nickname locale: $e');
+      debugPrint('Errore nel caricamento dei dati locali: $e');
     }
   }
 
-  Future<void> _salvaNicknameLocale(String nickname) async {
+  Future<void> _salvaDatiLocali(String nickname) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('user_nickname', nickname);
+      await PreferencesService.set<String>(PrefKeys.nickname, nickname);
+      await PreferencesService.set<Map<String, dynamic>>(PrefKeys.scelte, _selezioni);
     } catch (e) {
-      debugPrint('Errore nel salvataggio del nickname locale: $e');
+      debugPrint('Errore nel salvataggio dei dati locali: $e');
     }
   }
 
@@ -111,7 +120,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
     }
   }
 
-  Future<void> _caricaDatiIniziali() async {
+  Future<void> _caricaDatiInizialiServer() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -162,7 +171,14 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
     }
 
     final nicknameInserito = _nicknameController.text.trim();
-    await _salvaNicknameLocale(nicknameInserito);
+    await _salvaDatiLocali(nicknameInserito);
+    
+    final pronosticoUtente = UtenteClassifica(
+      nickname: nicknameInserito,
+      punteggio: 0.0,
+      dataInvio: DateTime.now().toIso8601String(),
+      choices: _selezioni,
+    );
 
     setState(() {
       _isSubmitting = true;
@@ -173,8 +189,8 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
         Uri.parse(ApiConstants.scriptUrl),
         headers: {'Content-Type': 'text/plain;charset=utf-8'},
         body: jsonEncode({
-          'nickname': nicknameInserito,
-          'choices': _selezioni,
+          'nickname': pronosticoUtente.nickname,
+          'choices': pronosticoUtente.choices,
         }),
       );
 
@@ -198,7 +214,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
               Text('Pronostico Inviato!'),
             ],
           ),
-          content: Text('Buona fortuna $nicknameInserito! La tua schedina è stata registrata.'),
+          content: Text('Buona fortuna $nicknameInserito! I tuoi pronostici sono stati registrati.'),
           actions: [
             ElevatedButton.icon(
               onPressed: () {
@@ -256,7 +272,39 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
           IconButton(
             icon: const Icon(Icons.refresh, color: Color(0xFF00E5FF)),
             tooltip: 'Aggiorna dati',
-            onPressed: _isLoading ? null : _caricaDatiIniziali,
+            onPressed: _isLoading ? null : _caricaDatiInizialiServer,
+          ),
+          IconButton(
+            icon: const Icon(Icons.help_outline, color: Color(0xFF00E5FF)),
+            tooltip: 'Come funziona',
+            onPressed: () {
+              HelpDialog.mostra(
+                context,
+                titolo: 'Guida Inserimento Pronostico',
+                sezioni: [
+                  HelpSection(
+                    icona: Icons.touch_app,
+                    titolo: 'Compilazione Schedina',
+                    descrizione: 'Seleziona per ogni Contrada il fantino che ritieni farà la prova o la corsa ufficiale.',
+                  ),
+                  HelpSection(
+                    icona: Icons.badge,
+                    titolo: 'Nickname',
+                    descrizione: 'Inserisci il tuo nome o pseudonimo prima dell\'invio per comparire in classifica.',
+                  ),
+                  HelpSection(
+                    icona: Icons.send,
+                    titolo: 'Invio e Modifiche',
+                    descrizione: 'Puoi inviare e modificare il tuo pronostico quante volte vuoi fino alla scadenza del termine ufficiale.',
+                  ),
+                  HelpSection(
+                    icona: Icons.share,
+                    titolo: 'Condivisione',
+                    descrizione: 'Usa il tasto di condivisione per inviare la tua schedina agli amici o nei gruppi WhatsApp.',
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -290,7 +338,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                 )
               : RefreshIndicator(
                   color: const Color(0xFF003366),
-                  onRefresh: _caricaDatiIniziali,
+                  onRefresh: _caricaDatiInizialiServer,
                   child: Form(
                     key: _formKey,
                     child: ListView(
@@ -311,7 +359,7 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
                               controller: _nicknameController,
                               style: const TextStyle(color: Color(0xFF003366)),
                               decoration: const InputDecoration(
-                                labelText: 'Il tuo Nickname / Nome',
+                                labelText: 'Il tuo Nome',
                                 labelStyle: TextStyle(color: Color(0xFF005580)),
                                 prefixIcon: Icon(Icons.person, color: Color(0xFF00838F)),
                                 enabledBorder: OutlineInputBorder(

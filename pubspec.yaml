@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.5
   share_plus: ^13.3.0 # o l'ultima versione
+  flutter_launcher_icons: ^0.13.1
 
 
 dev_dependencies:
@@ -43,6 +44,7 @@ dev_dependencies:
     sdk: flutter
   http: ^1.2.0 
   share_plus: ^13.3.0 # o l'ultima versione
+  flutter_launcher_icons: ^0.13.1
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -94,3 +96,15 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  # min_sdk_android: 21 # opzionale
+  
+  # Opzionale: Configurazione per Android Adaptive Icons
+  adaptive_icon_background: "#003366" # Colore di sfondo o path immagine
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+
+#flutter pub get
+#dart run flutter_launcher_icons  
