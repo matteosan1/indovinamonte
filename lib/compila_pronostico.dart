@@ -87,7 +87,9 @@ class _CompilaPronosticoScreenState extends State<CompilaPronosticoScreen> {
       final savedChoices = await PreferencesService.get<Map<String, dynamic>>(PrefKeys.scelte);
       if (savedChoices != null) {
         setState(() {
-          _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
+        //   _selezioni = savedChoices.map((key, value) => MapEntry(key, value.toString()));
+          _selezioni.clear();
+          _selezioni.addAll(savedChoices.map((key, value) => MapEntry(key, value.toString())));
         });
       }
     } catch (e) {

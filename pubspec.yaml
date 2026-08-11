@@ -104,7 +104,7 @@ flutter_launcher_icons:
   
   # Opzionale: Configurazione per Android Adaptive Icons
   adaptive_icon_background: "#003366" # Colore di sfondo o path immagine
-  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
 
 #flutter pub get
 #dart run flutter_launcher_icons  

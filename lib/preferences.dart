@@ -21,7 +21,7 @@ class PreferencesService {
       return await prefs.setBool(key, value);
     } else if (value is DateTime) {
       return await prefs.setString(key, value.toIso8601String());
-    } else if {
+    } else if (value is Map) {
       final jsonString = jsonEncode(value);
       return await prefs.setString(key, jsonString);
     } else {
@@ -60,10 +60,7 @@ class PreferencesService {
   }
 
   static bool _isMapType<T>() {
-    return T == Map ||
-      T == Map<String, dynamic> ||
-      T == Map<String, String> ||
-      T == Map<String, int>;
+    return T is Map || T is Map<String, dynamic> || T is Map<String, String> || T is Map<String, int>;
   }
   
   /// Rimuove una singola chiave
